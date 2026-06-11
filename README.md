@@ -55,7 +55,8 @@ pnpm install
 
 # 2. Environment fayllarını hazırla
 cp .env.example .env
-# .env faylında DATABASE_URL, DIRECT_URL və AUTH_SECRET dəyərlərini doldur
+# .env faylında NUXT_AUTH_SECRET dəyərini doldur
+# Neon/Vercel POSTGRES_URL və POSTGRES_URL_NON_POOLING dəyərlərini avtomatik verir
 
 # 3. Migration-ları işə sal
 pnpm prisma:migrate:dev
@@ -69,7 +70,7 @@ pnpm dev
 
 Tətbiq `http://localhost:3000` ünvanında açılacaq.
 
-### AUTH_SECRET yaratmaq
+### NUXT_AUTH_SECRET yaratmaq
 
 ```bash
 openssl rand -base64 32
@@ -79,14 +80,14 @@ openssl rand -base64 32
 
 | Dəyişən | Təsvir |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string (pooled) |
-| `DIRECT_URL` | Birbaşa qoşulma (migration-lar üçün) |
-| `AUTH_SECRET` | Sessiya token hash-i üçün gizli açar (min 32 simvol) |
-| `APP_URL` | Tətbiqin tam URL-i (məs. `http://localhost:3000`) |
+| `POSTGRES_URL` | Neon/Vercel pooled PostgreSQL connection string |
+| `POSTGRES_URL_NON_POOLING` | Neon/Vercel birbaşa qoşulma (migration-lar üçün) |
+| `NUXT_AUTH_SECRET` | Sessiya token hash-i üçün gizli açar (min 32 simvol) |
+| `NUXT_PUBLIC_APP_URL` | Tətbiqin tam URL-i (məs. `http://localhost:3000`) |
 | `NODE_ENV` | `development` / `production` |
-| `EMAIL_PROVIDER` | `console` (dev) və ya production provayder |
-| `EMAIL_FROM` | Göndərən e-poçt ünvanı |
-| `CRON_SECRET` | Qorunan job endpoint-ləri üçün (Mərhələ 3) |
+| `NUXT_EMAIL_PROVIDER` | `console` (dev) və ya production provayder |
+| `NUXT_EMAIL_FROM` | Göndərən e-poçt ünvanı |
+| `NUXT_CRON_SECRET` | Qorunan job endpoint-ləri üçün (Mərhələ 3) |
 
 ## Development login məlumatları
 

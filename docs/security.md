@@ -28,7 +28,7 @@
 
 ## CSRF
 
-- `SameSite=Lax` cookie + state dəyişdirən bütün sorğularda `Origin` header-inin `APP_URL` ilə yoxlanması (`02.csrf.ts`).
+- `SameSite=Lax` cookie + state dəyişdirən bütün sorğularda `Origin` header-inin request host-u ilə yoxlanması (`02.csrf.ts`).
 
 ## IDOR / sahiblik
 
@@ -69,5 +69,5 @@ Hazırda in-memory (serverless mühitdə instance-lokal). Production üçün Ups
 ## Gizli məlumatlar
 
 - `.env` git-ə düşmür (`.gitignore`); nümunə `.env.example`-dadır.
-- `AUTH_SECRET` ən azı 32 simvol olmalıdır.
+- `NUXT_AUTH_SECRET` ən azı 32 simvol olmalıdır.
 - Server-only kod (`prisma`, `password`) yalnız `server/` qatındadır — client bundle-a sızmır.

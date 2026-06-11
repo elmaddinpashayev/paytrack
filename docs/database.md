@@ -52,7 +52,7 @@ pnpm prisma:migrate:dev --name <ad>
 pnpm prisma:migrate
 ```
 
-İlkin migration (`20260611000000_init`) sxemlə tam uyğundur. `DIRECT_URL` migration-lar üçün pooler-siz birbaşa qoşulmadır (Neon/Supabase pgBouncer ilə işləyərkən vacibdir).
+İlkin migration (`20260611000000_init`) sxemlə tam uyğundur. `POSTGRES_URL_NON_POOLING` migration-lar üçün pooler-siz birbaşa qoşulmadır (Neon/Vercel pgBouncer ilə işləyərkən vacibdir).
 
 ## Seed
 

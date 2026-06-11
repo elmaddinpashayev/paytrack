@@ -28,7 +28,7 @@ Layihə Nuxt `future.compatibilityVersion: 4` strukturu ilə qurulub:
 ## Sorğu axını (request lifecycle)
 
 1. **`01.auth.ts`** — cookie-dəki sessiya tokenini hash-ləyib bazada axtarır, `event.context.auth` doldurur (yoxdursa `null`).
-2. **`02.csrf.ts`** — state dəyişdirən metodlarda (`POST/PUT/PATCH/DELETE`) `Origin` header-ini `APP_URL` ilə tutuşdurur.
+2. **`02.csrf.ts`** — state dəyişdirən metodlarda (`POST/PUT/PATCH/DELETE`) `Origin` header-ini request host-u ilə tutuşdurur.
 3. **`03.security-headers.ts`** — `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` və s.
 4. **Endpoint** — `validateBody` (Zod) → `requireAuth`/`requireAdmin` → biznes məntiq → `apiSuccess`/`apiError`.
 

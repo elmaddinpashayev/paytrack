@@ -1,36 +1,36 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { isAdmin } from '#shared/utils/permissions'
 
 const { t } = useT()
 const { user, logout } = useAuth()
 
 const navItems = computed(() => [
-  { to: '/app', label: 'Ana səhifə', short: 'Ana' },
-  { to: '/app/transactions', label: 'Əməliyyatlar', short: 'Əməliyyat' },
-  { to: '/app/transactions/new', label: 'Yeni əməliyyat', short: 'Əlavə et' },
-  { to: '/app/categories', label: 'Kateqoriyalar', short: 'Kateqoriya' },
-  { to: '/app/budgets', label: 'Büdcələr', short: 'Büdcə' },
-  { to: '/app/reports', label: 'Hesabatlar', short: 'Hesabat' },
-  { to: '/app/settings/profile', label: 'Parametrlər', short: 'Profil' },
+  { to: '/app', label: 'Ana səhifə' },
+  { to: '/app/transactions', label: 'Əməliyyatlar' },
+  { to: '/app/transactions/new', label: 'Yeni əməliyyat' },
+  { to: '/app/categories', label: 'Kateqoriyalar' },
+  { to: '/app/budgets', label: 'Büdcələr' },
+  { to: '/app/reports', label: 'Hesabatlar' },
+  { to: '/app/settings/profile', label: 'Parametrlər' },
 ])
 
 const isCurrentUserAdmin = computed(() => isAdmin(user.value))
 
 const mobileItems = [
-  { to: '/app', label: 'Ana' },
-  { to: '/app/transactions', label: 'Əməliyyatlar' },
-  { to: '/app/reports', label: 'Hesabatlar' },
-  { to: '/app/settings/profile', label: 'Profil' },
+  { to: '/app', label: 'Ana', icon: '⌂' },
+  { to: '/app/transactions', label: 'Əməliyyat', icon: '≡' },
+  { to: '/app/reports', label: 'Hesabat', icon: '▦' },
+  { to: '/app/settings/profile', label: 'Profil', icon: '○' },
 ]
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col overflow-x-hidden lg:flex-row">
+  <div class="flex min-h-dvh flex-col overflow-x-hidden bg-sand-50 lg:flex-row dark:bg-slate-950">
     <aside
-      class="hidden w-64 shrink-0 flex-col border-r border-sand-200 bg-white p-4 lg:flex dark:border-pine-800 dark:bg-pine-900"
+      class="hidden w-64 shrink-0 flex-col border-r border-sky-100 bg-white p-4 lg:flex dark:border-sky-900/50 dark:bg-slate-900"
     >
-      <NuxtLink to="/app" class="mb-6 flex items-center gap-2 font-bold">
-        <span class="flex size-9 items-center justify-center rounded-lg bg-pine-700 text-white">₼</span>
+      <NuxtLink to="/app" class="mb-6 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+        <span class="flex size-9 items-center justify-center rounded-xl bg-sky-500 text-white">₼</span>
         {{ t('app.name') }}
       </NuxtLink>
 
@@ -39,15 +39,15 @@ const mobileItems = [
           v-for="item in navItems"
           :key="item.to"
           :to="item.to"
-          class="rounded-lg px-3 py-2.5 font-medium hover:bg-pine-50 dark:hover:bg-pine-800"
-          active-class="bg-pine-100 text-pine-900 dark:bg-pine-800 dark:text-sand-50"
+          class="rounded-xl px-3 py-2.5 font-medium text-slate-600 hover:bg-sky-50 hover:text-sky-800 dark:text-slate-300 dark:hover:bg-sky-950/35 dark:hover:text-sky-200"
+          active-class="bg-sky-100 text-sky-900 dark:bg-sky-950/55 dark:text-sky-100"
         >
           {{ item.label }}
         </NuxtLink>
         <NuxtLink
           v-if="isCurrentUserAdmin"
           to="/admin"
-          class="rounded-lg px-3 py-2.5 font-medium hover:bg-pine-50 dark:hover:bg-pine-800"
+          class="rounded-xl px-3 py-2.5 font-medium text-slate-600 hover:bg-sky-50 hover:text-sky-800 dark:text-slate-300 dark:hover:bg-sky-950/35"
         >
           Admin paneli
         </NuxtLink>
@@ -55,7 +55,7 @@ const mobileItems = [
 
       <button
         type="button"
-        class="mt-4 min-h-11 rounded-lg px-3 text-left text-sm font-semibold text-nar-600 hover:bg-nar-500/10"
+        class="mt-4 min-h-11 rounded-xl px-3 text-left text-sm font-semibold text-nar-600 hover:bg-red-50 dark:hover:bg-red-950/25"
         @click="logout"
       >
         Çıxış
@@ -64,12 +64,12 @@ const mobileItems = [
 
     <div class="flex min-h-dvh min-w-0 flex-1 flex-col">
       <header
-        class="safe-top sticky top-0 z-20 flex h-12 items-center justify-between border-b border-sand-200 bg-white/90 px-4 backdrop-blur lg:hidden dark:border-pine-700/70 dark:bg-pine-800/90"
+        class="safe-top sticky top-0 z-20 flex h-12 items-center justify-between border-b border-sky-100 bg-white/90 px-4 backdrop-blur lg:hidden dark:border-sky-900/50 dark:bg-slate-900/90"
       >
-        <NuxtLink to="/app" class="font-bold">{{ t('app.name') }}</NuxtLink>
+        <NuxtLink to="/app" class="font-bold text-slate-900 dark:text-white">{{ t('app.name') }}</NuxtLink>
         <NuxtLink
           to="/app/settings/profile"
-          class="flex size-8 items-center justify-center rounded-full bg-pine-100 text-xs font-bold text-pine-800 dark:bg-pine-700/70 dark:text-sand-50"
+          class="flex size-8 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-sky-800 dark:bg-sky-900/70 dark:text-sky-100"
           aria-label="Profil"
         >
           {{ user?.name?.slice(0, 1) }}
@@ -81,47 +81,47 @@ const mobileItems = [
       </main>
 
       <nav
-        class="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-sand-200 bg-white/95 text-[10px] font-semibold backdrop-blur lg:hidden dark:border-pine-700/70 dark:bg-pine-800/95"
+        class="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-sky-100 bg-white/95 text-[10px] font-semibold backdrop-blur lg:hidden dark:border-sky-900/50 dark:bg-slate-900/95"
         aria-label="Mobil naviqasiya"
       >
         <NuxtLink
           :to="mobileItems[0].to"
-          class="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1"
-          active-class="text-pine-700 dark:text-pine-300"
+          class="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-slate-500"
+          active-class="text-sky-700 dark:text-sky-300"
         >
-          <span class="text-base">⌂</span>
+          <span class="text-base">{{ mobileItems[0].icon }}</span>
           {{ mobileItems[0].label }}
         </NuxtLink>
         <NuxtLink
           :to="mobileItems[1].to"
-          class="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1"
-          active-class="text-pine-700 dark:text-pine-300"
+          class="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-slate-500"
+          active-class="text-sky-700 dark:text-sky-300"
         >
-          <span class="text-base">≡</span>
+          <span class="text-base">{{ mobileItems[1].icon }}</span>
           {{ mobileItems[1].label }}
         </NuxtLink>
         <NuxtLink
           to="/app/transactions/new"
-          class="-mt-4 flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-pine-700 dark:text-pine-200"
+          class="-mt-4 flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-sky-700 dark:text-sky-200"
           aria-label="Yeni əməliyyat"
         >
-          <span class="flex size-12 items-center justify-center rounded-full bg-pine-600 text-2xl leading-none text-white shadow-lg shadow-pine-900/15">+</span>
+          <span class="flex size-12 items-center justify-center rounded-full bg-sky-500 text-2xl leading-none text-white shadow-lg shadow-sky-900/15">+</span>
           Əlavə et
         </NuxtLink>
         <NuxtLink
           :to="mobileItems[2].to"
-          class="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1"
-          active-class="text-pine-700 dark:text-pine-300"
+          class="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-slate-500"
+          active-class="text-sky-700 dark:text-sky-300"
         >
-          <span class="text-base">▦</span>
+          <span class="text-base">{{ mobileItems[2].icon }}</span>
           {{ mobileItems[2].label }}
         </NuxtLink>
         <NuxtLink
           :to="mobileItems[3].to"
-          class="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1"
-          active-class="text-pine-700 dark:text-pine-300"
+          class="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-slate-500"
+          active-class="text-sky-700 dark:text-sky-300"
         >
-          <span class="text-base">○</span>
+          <span class="text-base">{{ mobileItems[3].icon }}</span>
           {{ mobileItems[3].label }}
         </NuxtLink>
       </nav>

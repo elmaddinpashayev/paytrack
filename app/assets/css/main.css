@@ -1,29 +1,27 @@
-@import 'tailwindcss';
+﻿@import 'tailwindcss';
 
-/* Qaranlıq tema .dark class-ı ilə idarə olunur */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* PayTrack palitra: dərin şam yaşılı (etibar), isti neytral fon,
-     nar qırmızısı yalnız xəbərdarlıq/xərc üçün */
-  --color-pine-50: #eef6f2;
-  --color-pine-100: #d8eae1;
-  --color-pine-200: #b2d5c5;
-  --color-pine-300: #84baa3;
-  --color-pine-400: #4f9a7e;
-  --color-pine-500: #2e7d63;
-  --color-pine-600: #1f6650;
-  --color-pine-700: #2f6757;
-  --color-pine-800: #285247;
-  --color-pine-900: #213f38;
-  --color-pine-950: #172e29;
+  /* Soft blue palette. Token name stays pine for compatibility with existing components. */
+  --color-pine-50: #eff8ff;
+  --color-pine-100: #dff1ff;
+  --color-pine-200: #b9e2ff;
+  --color-pine-300: #7cc9f7;
+  --color-pine-400: #38a8e6;
+  --color-pine-500: #1689cf;
+  --color-pine-600: #0d6eaa;
+  --color-pine-700: #115a88;
+  --color-pine-800: #164b70;
+  --color-pine-900: #173e5d;
+  --color-pine-950: #10283d;
 
-  --color-nar-500: #c2402f;
-  --color-nar-600: #a83122;
+  --color-nar-500: #e56a5f;
+  --color-nar-600: #cc4f45;
 
-  --color-sand-50: #faf9f6;
-  --color-sand-100: #f2f0ea;
-  --color-sand-200: #e4e1d7;
+  --color-sand-50: #f8fbff;
+  --color-sand-100: #eef6ff;
+  --color-sand-200: #d8e8f7;
 
   --font-sans:
     'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
@@ -39,27 +37,25 @@ html {
 }
 
 body {
-  @apply bg-sand-50 text-pine-950 antialiased dark:bg-[#203a34] dark:text-sand-50;
+  @apply bg-sand-50 text-pine-950 antialiased dark:bg-slate-950 dark:text-sand-50;
   font-family: var(--font-sans);
   min-height: 100dvh;
   overflow-x: hidden;
 }
 
-/* Müasir mobil brauzerlər üçün safe-area dəstəyi */
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
 .safe-top {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Görünən klaviatura fokus vəziyyəti */
 :focus-visible {
   outline: 2px solid var(--color-pine-500);
   outline-offset: 2px;
 }
 
-/* Reduced-motion seçiminə hörmət */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

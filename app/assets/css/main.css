@@ -13,10 +13,10 @@
   --color-pine-400: #4f9a7e;
   --color-pine-500: #2e7d63;
   --color-pine-600: #1f6650;
-  --color-pine-700: #185242;
-  --color-pine-800: #143f34;
-  --color-pine-900: #11332b;
-  --color-pine-950: #081d18;
+  --color-pine-700: #2f6757;
+  --color-pine-800: #285247;
+  --color-pine-900: #213f38;
+  --color-pine-950: #172e29;
 
   --color-nar-500: #c2402f;
   --color-nar-600: #a83122;
@@ -39,7 +39,7 @@ html {
 }
 
 body {
-  @apply bg-sand-50 text-pine-950 antialiased dark:bg-pine-950 dark:text-sand-50;
+  @apply bg-sand-50 text-pine-950 antialiased dark:bg-[#203a34] dark:text-sand-50;
   font-family: var(--font-sans);
   min-height: 100dvh;
   overflow-x: hidden;

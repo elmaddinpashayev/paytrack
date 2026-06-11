@@ -190,120 +190,120 @@ async function submitQuickExpense() {
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-[390px] gap-4 overflow-hidden pb-5">
+  <div class="mx-auto grid w-full max-w-[350px] gap-3 overflow-hidden pb-4">
     <UiAlert v-if="hasError" variant="error">
       Məlumatlar yüklənmədi. Yenidən yoxlayın.
     </UiAlert>
-    <div v-else class="rounded-2xl border border-amber-300/70 bg-amber-50/70 px-4 py-3 text-sm leading-5 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-100">
+    <div v-else class="rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-xs leading-5 text-amber-900 dark:border-amber-700/40 dark:bg-amber-900/20 dark:text-amber-100">
       Diqqət: bu mühitdə məlumat daimi yadda saxlanmaya bilər.
     </div>
 
-    <section class="overflow-hidden rounded-[1.55rem] bg-[radial-gradient(circle_at_88%_28%,rgba(194,64,47,0.38),transparent_32%),linear-gradient(135deg,#29261f,#17150f)] p-5 text-sand-50 shadow-2xl shadow-pine-950/15">
-      <div class="mb-5 grid grid-cols-2 rounded-2xl border border-white/10 bg-white/10 p-1">
+    <section class="overflow-hidden rounded-[1.25rem] bg-[radial-gradient(circle_at_88%_28%,rgba(194,64,47,0.2),transparent_34%),linear-gradient(135deg,#fbf5e9,#e9dcca)] p-4 text-pine-900 shadow-lg shadow-pine-950/10 dark:bg-[radial-gradient(circle_at_88%_28%,rgba(194,64,47,0.18),transparent_34%),linear-gradient(135deg,#2b3029,#3b3229)] dark:text-sand-50">
+      <div class="mb-4 grid grid-cols-2 rounded-xl border border-pine-900/10 bg-white/50 p-1 dark:border-white/10 dark:bg-white/10">
         <button
           type="button"
-          class="min-h-10 rounded-xl text-sm font-black transition"
-          :class="period === 'day' ? 'bg-white text-pine-950 shadow-sm' : 'text-white/60'"
+          class="min-h-9 rounded-lg text-xs font-black transition"
+          :class="period === 'day' ? 'bg-white text-pine-900 shadow-sm dark:text-pine-950' : 'text-pine-900/55 dark:text-white/60'"
           @click="period = 'day'"
         >
           Gün
         </button>
         <button
           type="button"
-          class="min-h-10 rounded-xl text-sm font-black transition"
-          :class="period === 'month' ? 'bg-white text-pine-950 shadow-sm' : 'text-white/60'"
+          class="min-h-9 rounded-lg text-xs font-black transition"
+          :class="period === 'month' ? 'bg-white text-pine-900 shadow-sm dark:text-pine-950' : 'text-pine-900/55 dark:text-white/60'"
           @click="period = 'month'"
         >
           Ay
         </button>
       </div>
 
-      <div class="grid gap-4">
+      <div class="grid gap-3">
         <div>
-          <p class="text-xs font-bold uppercase tracking-[0.3em] text-sand-100/60">{{ heroTitle }}</p>
-          <p class="mt-5 font-serif text-5xl font-black leading-none tabular-nums">
+          <p class="text-[11px] font-bold uppercase tracking-[0.26em] text-pine-900/55 dark:text-sand-100/60">{{ heroTitle }}</p>
+          <p class="mt-4 font-serif text-4xl font-black leading-none tabular-nums">
             {{ formatMoney(heroAmount ?? 0) }}
           </p>
         </div>
         <div v-if="period === 'month'" class="flex items-center justify-between gap-2">
-          <button class="grid size-10 place-items-center rounded-xl border border-white/15 bg-white/10 text-xl" type="button" aria-label="Əvvəlki ay">
+          <button class="grid size-9 place-items-center rounded-lg border border-pine-900/10 bg-white/30 text-lg dark:border-white/15 dark:bg-white/10" type="button" aria-label="Əvvəlki ay">
             ‹
           </button>
-          <p class="min-w-0 flex-1 text-center text-base font-black capitalize">{{ monthLabel }}</p>
-          <button class="grid size-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-xl text-white/40" type="button" aria-label="Növbəti ay">
+          <p class="min-w-0 flex-1 text-center text-sm font-black capitalize">{{ monthLabel }}</p>
+          <button class="grid size-9 place-items-center rounded-lg border border-pine-900/10 bg-white/20 text-lg text-pine-900/35 dark:border-white/10 dark:bg-white/5 dark:text-white/40" type="button" aria-label="Növbəti ay">
             ›
           </button>
         </div>
-        <p v-else class="justify-self-start rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-sm font-black capitalize text-white/80">
+        <p v-else class="justify-self-start rounded-lg border border-pine-900/10 bg-white/35 px-3 py-1.5 text-xs font-black capitalize text-pine-900/65 dark:border-white/10 dark:bg-white/10 dark:text-white/75">
           {{ dayLabel }}
         </p>
       </div>
 
-      <div class="mt-6 grid grid-cols-3 gap-3 text-sm">
+      <div class="mt-5 grid grid-cols-3 gap-2 text-xs">
         <div>
-          <p class="text-sand-100/60">{{ period === 'day' ? 'Bu ay' : 'Bu gün' }}</p>
+          <p class="text-pine-900/55 dark:text-sand-100/60">{{ period === 'day' ? 'Bu ay' : 'Bu gün' }}</p>
           <p class="mt-1 font-black tabular-nums">
             {{ formatMoney(period === 'day' ? summary?.monthExpense ?? 0 : summary?.todayExpense ?? 0) }}
           </p>
         </div>
         <div>
-          <p class="text-sand-100/60">Əməliyyat</p>
+          <p class="text-pine-900/55 dark:text-sand-100/60">Əməliyyat</p>
           <p class="mt-1 font-black tabular-nums">{{ heroCount ?? 0 }}</p>
         </div>
         <div>
-          <p class="text-sand-100/60">Günlük orta</p>
+          <p class="text-pine-900/55 dark:text-sand-100/60">Günlük orta</p>
           <p class="mt-1 font-black tabular-nums">{{ formatMoney(summary?.dailyAverageExpense ?? 0) }}</p>
         </div>
       </div>
     </section>
 
-    <form class="rounded-[1.55rem] border border-sand-200/80 bg-white/90 p-5 shadow-xl shadow-pine-950/10 backdrop-blur dark:border-pine-800 dark:bg-pine-900/75" @submit.prevent="submitQuickExpense">
-      <div class="grid gap-4">
+    <form class="rounded-[1.25rem] border border-sand-200/80 bg-white/90 p-4 shadow-lg shadow-pine-950/10 backdrop-blur dark:border-pine-700/70 dark:bg-pine-800/50" @submit.prevent="submitQuickExpense">
+      <div class="grid gap-3">
         <label class="block">
           <span class="sr-only">Məbləğ</span>
-          <span class="flex items-center gap-3 border-b border-sand-200 pb-3 dark:border-pine-700">
-            <span class="font-serif text-4xl text-pine-900/35 dark:text-sand-100/40">₼</span>
+          <span class="flex items-center gap-2 border-b border-sand-200 pb-2.5 dark:border-pine-700">
+            <span class="font-serif text-3xl text-pine-900/30 dark:text-sand-100/35">₼</span>
             <input
               v-model="quickExpense.amount"
               inputmode="decimal"
               required
-              class="min-w-0 flex-1 bg-transparent font-serif text-4xl font-black text-pine-950 outline-none placeholder:text-pine-900/25 dark:text-sand-50 dark:placeholder:text-sand-100/25"
+              class="min-w-0 flex-1 bg-transparent font-serif text-3xl font-black text-pine-900 outline-none placeholder:text-pine-900/20 dark:text-sand-50 dark:placeholder:text-sand-100/25"
               placeholder="0.00"
             >
           </span>
         </label>
-        <UiButton type="submit" :loading="submitting" block class="min-h-14 rounded-2xl px-8 text-base shadow-lg shadow-nar-600/20">
+        <UiButton type="submit" :loading="submitting" block class="min-h-12 rounded-xl px-6 text-sm shadow-md shadow-pine-700/10">
           + Əlavə et
         </UiButton>
       </div>
 
-      <div class="mt-5 flex flex-wrap gap-2">
+      <div class="mt-4 flex flex-wrap gap-1.5">
         <button
           v-for="category in categories"
           :key="category.id"
           type="button"
-          class="rounded-full border px-4 py-2 text-sm font-semibold transition"
+          class="rounded-full border px-3 py-1.5 text-xs font-semibold transition"
           :class="quickExpense.categoryId === category.id
-            ? 'border-pine-950 bg-pine-950 text-white shadow-md dark:border-sand-50 dark:bg-sand-50 dark:text-pine-950'
-            : 'border-sand-200 bg-sand-50 text-pine-900 hover:border-pine-300 dark:border-pine-700 dark:bg-pine-950/40 dark:text-sand-100'"
+            ? 'border-pine-600 bg-pine-600 text-white shadow-sm dark:border-pine-300 dark:bg-pine-300 dark:text-pine-950'
+            : 'border-sand-200 bg-sand-50 text-pine-900/75 hover:border-pine-300 dark:border-pine-700 dark:bg-pine-900/35 dark:text-sand-100/80'"
           @click="quickExpense.categoryId = category.id"
         >
           <span class="mr-2">{{ iconFor(category.name) }}</span>{{ category.name }}
         </button>
       </div>
 
-      <div class="mt-5 grid gap-3">
+      <div class="mt-4 grid gap-2.5">
         <input
           v-model="quickExpense.note"
           maxlength="500"
-          class="min-h-[3.25rem] rounded-2xl border border-sand-200 bg-sand-50 px-4 text-base outline-none placeholder:text-pine-900/40 focus:border-pine-500 dark:border-pine-700 dark:bg-pine-950/40 dark:placeholder:text-sand-100/35"
+          class="min-h-11 rounded-xl border border-sand-200 bg-sand-50 px-3 text-sm outline-none placeholder:text-pine-900/35 focus:border-pine-500 dark:border-pine-700 dark:bg-pine-900/35 dark:placeholder:text-sand-100/35"
           placeholder="Qeyd (istəyə bağlı), məsələn: metro"
         >
         <input
           v-model="quickExpense.transactionDate"
           type="date"
           required
-          class="min-h-[3.25rem] rounded-2xl border border-sand-200 bg-sand-50 px-4 text-base outline-none focus:border-pine-500 dark:border-pine-700 dark:bg-pine-950/40"
+          class="min-h-11 rounded-xl border border-sand-200 bg-sand-50 px-3 text-sm outline-none focus:border-pine-500 dark:border-pine-700 dark:bg-pine-900/35"
         >
       </div>
       <p v-if="formMessage" class="mt-3 text-sm font-semibold" :class="formMessage.includes('edildi') ? 'text-pine-700 dark:text-pine-200' : 'text-nar-600 dark:text-red-300'">
@@ -311,34 +311,34 @@ async function submitQuickExpense() {
       </p>
     </form>
 
-    <div class="grid grid-cols-2 rounded-2xl bg-sand-100 p-1 dark:bg-pine-900">
+    <div class="grid grid-cols-2 rounded-xl bg-sand-100 p-1 dark:bg-pine-800/70">
       <button
         type="button"
-        class="min-h-12 rounded-xl text-sm font-black transition"
-        :class="activeTab === 'expenses' ? 'bg-white text-pine-950 shadow-sm dark:bg-pine-800 dark:text-sand-50' : 'text-pine-900/55 dark:text-sand-100/55'"
+        class="min-h-10 rounded-lg text-xs font-black transition"
+        :class="activeTab === 'expenses' ? 'bg-white text-pine-900 shadow-sm dark:bg-pine-700 dark:text-sand-50' : 'text-pine-900/55 dark:text-sand-100/55'"
         @click="activeTab = 'expenses'"
       >
         Xərclər
       </button>
       <button
         type="button"
-        class="min-h-12 rounded-xl text-sm font-black transition"
-        :class="activeTab === 'stats' ? 'bg-white text-pine-950 shadow-sm dark:bg-pine-800 dark:text-sand-50' : 'text-pine-900/55 dark:text-sand-100/55'"
+        class="min-h-10 rounded-lg text-xs font-black transition"
+        :class="activeTab === 'stats' ? 'bg-white text-pine-900 shadow-sm dark:bg-pine-700 dark:text-sand-50' : 'text-pine-900/55 dark:text-sand-100/55'"
         @click="activeTab = 'stats'"
       >
         Statistika
       </button>
     </div>
 
-    <section v-if="pending" class="h-56 animate-pulse rounded-[1.7rem] bg-sand-100 dark:bg-pine-900" />
+    <section v-if="pending" class="h-44 animate-pulse rounded-[1.25rem] bg-sand-100 dark:bg-pine-800/70" />
 
-    <section v-else-if="activeTab === 'expenses'" class="rounded-[1.7rem] border border-sand-200/80 bg-white/80 p-5 shadow-sm dark:border-pine-800 dark:bg-pine-900/70">
+    <section v-else-if="activeTab === 'expenses'" class="rounded-[1.25rem] border border-sand-200/80 bg-white/80 p-4 shadow-sm dark:border-pine-700/70 dark:bg-pine-800/50">
       <div class="mb-4 flex items-center justify-between gap-3">
         <h2 class="font-black">{{ period === 'day' ? 'Bugünkü xərclər' : 'Son xərclər' }}</h2>
         <NuxtLink to="/app/transactions" class="text-sm font-bold text-pine-700 dark:text-pine-300">Hamısına bax</NuxtLink>
       </div>
 
-      <div v-if="visibleExpenses.length === 0" class="grid min-h-48 place-items-center rounded-2xl border border-dashed border-sand-200 text-center text-sm text-pine-900/60 dark:border-pine-700 dark:text-sand-100/60">
+      <div v-if="visibleExpenses.length === 0" class="grid min-h-36 place-items-center rounded-xl border border-dashed border-sand-200 text-center text-xs text-pine-900/60 dark:border-pine-700 dark:text-sand-100/60">
         Hələ əməliyyat əlavə edilməyib.
       </div>
 

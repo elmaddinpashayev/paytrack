@@ -1,14 +1,13 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import type { ApiSuccess } from '#shared/utils/api'
-import { PAYMENT_METHOD_LABELS, TRANSACTION_TYPE_LABELS } from '#shared/utils/finance'
-
-definePageMeta({ layout: 'app', middleware: 'auth' })
-useHead({ title: 'Ana səhifə' })
+import { PAYMENT_METHOD_LABELS, toDateInputValue } from '#shared/utils/finance'
 
 interface Summary {
   monthExpense: string
   monthIncome: string
   balance: string
+  todayExpense: string
+  monthTransactionCount: number
   expenseChangePercent: string | null
   dailyAverageExpense: string
   largestExpense: null | {
@@ -33,6 +32,15 @@ interface Transaction {
   category: { name: string; icon: string; color: string }
 }
 
+interface Category {
+  id: string
+  name: string
+  icon: string
+  color: string
+  flow: 'EXPENSE' | 'INCOME' | 'BOTH'
+  isActive: boolean
+}
+
 interface CategoryBreakdown {
   categoryId: string
   amount: string
@@ -47,24 +55,51 @@ interface TrendRow {
   income: string
 }
 
+definePageMeta({ layout: 'app', middleware: 'auth' })
+useHead({ title: 'Cüzdan' })
+
 const { user } = useAuth()
-const [summaryRes, recentRes, breakdownRes, trendRes] = await Promise.all([
+const today = new Date()
+const monthLabel = new Intl.DateTimeFormat('az-Latn-AZ', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: user.value?.preference.timezone ?? 'Asia/Baku',
+}).format(today)
+
+const [summaryRes, recentRes, breakdownRes, trendRes, categoryRes] = await Promise.all([
   useFetch<ApiSuccess<Summary>>('/api/dashboard/summary'),
-  useFetch<ApiSuccess<Transaction[]>>('/api/dashboard/recent-transactions', { query: { limit: 5 } }),
+  useFetch<ApiSuccess<Transaction[]>>('/api/dashboard/recent-transactions', { query: { limit: 8 } }),
   useFetch<ApiSuccess<CategoryBreakdown[]>>('/api/dashboard/category-breakdown', { query: { preset: 'month' } }),
   useFetch<ApiSuccess<TrendRow[]>>('/api/dashboard/trend', { query: { preset: 'month' } }),
+  useFetch<ApiSuccess<Category[]>>('/api/categories', { query: { type: 'EXPENSE', activeOnly: true } }),
 ])
 
 const summary = computed(() => summaryRes.data.value?.data)
 const recent = computed(() => recentRes.data.value?.data ?? [])
+const recentExpenses = computed(() => recent.value.filter((transaction) => transaction.type === 'EXPENSE'))
 const breakdown = computed(() => breakdownRes.data.value?.data ?? [])
 const trend = computed(() => trendRes.data.value?.data ?? [])
+const categories = computed(() => categoryRes.data.value?.data ?? [])
 const pending = computed(
   () => summaryRes.pending.value || recentRes.pending.value || breakdownRes.pending.value || trendRes.pending.value,
 )
 const hasError = computed(
-  () => summaryRes.error.value || recentRes.error.value || breakdownRes.error.value || trendRes.error.value,
+  () => summaryRes.error.value || recentRes.error.value || breakdownRes.error.value || trendRes.error.value || categoryRes.error.value,
 )
+
+const quickExpense = reactive({
+  amount: '',
+  categoryId: '',
+  note: '',
+  transactionDate: toDateInputValue(),
+})
+const submitting = ref(false)
+const formMessage = ref('')
+const activeTab = ref<'expenses' | 'stats'>('expenses')
+
+watch(categories, (items) => {
+  if (!quickExpense.categoryId && items.length > 0) quickExpense.categoryId = items[0].id
+}, { immediate: true })
 
 const categoryChartItems = computed(() =>
   breakdown.value.map((item) => ({
@@ -81,133 +116,267 @@ const trendChartItems = computed(() =>
   })),
 )
 
-const cards = computed(() => [
-  { label: 'Bu ayın xərci', value: formatMoney(summary.value?.monthExpense ?? 0), tone: 'expense' },
-  { label: 'Bu ayın gəliri', value: formatMoney(summary.value?.monthIncome ?? 0), tone: 'income' },
-  { label: 'Cari balans', value: formatMoney(summary.value?.balance ?? 0), tone: 'balance' },
-  { label: 'Günlük orta xərc', value: formatMoney(summary.value?.dailyAverageExpense ?? 0), tone: 'expense' },
-])
+const topCategory = computed(() => breakdown.value[0]?.category?.name ?? '-')
+
+function iconFor(name: string) {
+  const normalized = name.toLowerCase()
+  if (normalized.includes('market')) return '🛒'
+  if (normalized.includes('nəqliyyat') || normalized.includes('neqliyyat')) return '🚇'
+  if (normalized.includes('restoran') || normalized.includes('yemək')) return '🍽️'
+  if (normalized.includes('kommunal')) return '🏠'
+  if (normalized.includes('geyim')) return '👕'
+  if (normalized.includes('sağlam') || normalized.includes('saglam')) return '💊'
+  if (normalized.includes('əylən') || normalized.includes('eylen')) return '🎬'
+  return '📦'
+}
+
+async function refreshDashboard() {
+  await Promise.all([
+    summaryRes.refresh(),
+    recentRes.refresh(),
+    breakdownRes.refresh(),
+    trendRes.refresh(),
+  ])
+}
+
+async function submitQuickExpense() {
+  if (!quickExpense.amount || !quickExpense.categoryId) return
+
+  submitting.value = true
+  formMessage.value = ''
+
+  try {
+    await $fetch('/api/transactions', {
+      method: 'POST',
+      body: {
+        type: 'EXPENSE',
+        amount: quickExpense.amount,
+        currency: user.value?.preference.currency ?? 'AZN',
+        categoryId: quickExpense.categoryId,
+        transactionDate: quickExpense.transactionDate,
+        note: quickExpense.note,
+        paymentMethod: null,
+      },
+    })
+    quickExpense.amount = ''
+    quickExpense.note = ''
+    quickExpense.transactionDate = toDateInputValue()
+    formMessage.value = 'Xərc əlavə edildi.'
+    await refreshDashboard()
+  } catch {
+    formMessage.value = 'Xərc əlavə edilmədi. Məlumatları yoxlayın.'
+  } finally {
+    submitting.value = false
+  }
+}
 </script>
 
 <template>
-  <div class="grid gap-5">
-    <header class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <p class="text-sm text-pine-900/65 dark:text-sand-100/65">
-          Salam, {{ user?.name }}
-        </p>
-        <h1 class="text-2xl font-bold tracking-normal">Maliyyə ana səhifəsi</h1>
+  <div class="mx-auto grid max-w-3xl gap-5 pb-6">
+    <header class="flex items-center gap-4">
+      <div class="grid size-12 place-items-center rounded-2xl bg-nar-500 text-xl font-black text-white shadow-lg shadow-nar-600/20">
+        ₼
       </div>
-      <UiButton @click="navigateTo('/app/transactions/new')">
-        + Yeni əməliyyat
-      </UiButton>
+      <div>
+        <p class="font-serif text-3xl font-black leading-none text-pine-950 dark:text-sand-50">Cüzdan</p>
+        <p class="mt-1 text-sm text-pine-900/60 dark:text-sand-100/60">gündəlik xərc dəftəri</p>
+      </div>
     </header>
 
     <UiAlert v-if="hasError" variant="error">
       Məlumatlar yüklənmədi. Yenidən yoxlayın.
     </UiAlert>
-
-    <div v-if="pending" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <div v-for="i in 4" :key="i" class="h-28 animate-pulse rounded-2xl bg-sand-100 dark:bg-pine-900" />
+    <div v-else class="rounded-2xl border border-amber-300/70 bg-amber-50/70 px-4 py-3 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-100">
+      Diqqət: bu mühitdə məlumat daimi yadda saxlanmaya bilər.
     </div>
 
-    <div v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <UiCard v-for="card in cards" :key="card.label">
-        <p class="text-sm text-pine-900/65 dark:text-sand-100/65">{{ card.label }}</p>
-        <p
-          class="mt-2 text-2xl font-bold tabular-nums"
-          :class="card.tone === 'expense' ? 'text-nar-600 dark:text-red-300' : 'text-pine-700 dark:text-pine-200'"
+    <section class="overflow-hidden rounded-[1.7rem] bg-[radial-gradient(circle_at_88%_28%,rgba(194,64,47,0.38),transparent_32%),linear-gradient(135deg,#29261f,#17150f)] p-6 text-sand-50 shadow-2xl shadow-pine-950/15">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.35em] text-sand-100/60">Bu ayın xərci</p>
+          <p class="mt-6 font-serif text-6xl font-black leading-none tabular-nums sm:text-7xl">
+            {{ formatMoney(summary?.monthExpense ?? 0) }}
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button class="grid size-11 place-items-center rounded-xl border border-white/15 bg-white/10 text-xl" type="button" aria-label="Əvvəlki ay">
+            ‹
+          </button>
+          <p class="min-w-28 text-center text-lg font-black capitalize">{{ monthLabel }}</p>
+          <button class="grid size-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-xl text-white/40" type="button" aria-label="Növbəti ay">
+            ›
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-7 grid grid-cols-3 gap-4 text-sm">
+        <div>
+          <p class="text-sand-100/60">Bu gün</p>
+          <p class="mt-1 font-black tabular-nums">{{ formatMoney(summary?.todayExpense ?? 0) }}</p>
+        </div>
+        <div>
+          <p class="text-sand-100/60">Əməliyyat</p>
+          <p class="mt-1 font-black tabular-nums">{{ summary?.monthTransactionCount ?? 0 }}</p>
+        </div>
+        <div>
+          <p class="text-sand-100/60">Günlük orta</p>
+          <p class="mt-1 font-black tabular-nums">{{ formatMoney(summary?.dailyAverageExpense ?? 0) }}</p>
+        </div>
+      </div>
+    </section>
+
+    <form class="rounded-[1.7rem] border border-sand-200/80 bg-white/90 p-5 shadow-xl shadow-pine-950/10 backdrop-blur dark:border-pine-800 dark:bg-pine-900/75" @submit.prevent="submitQuickExpense">
+      <div class="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+        <label class="block">
+          <span class="sr-only">Məbləğ</span>
+          <span class="flex items-center gap-3 border-b border-sand-200 pb-3 dark:border-pine-700">
+            <span class="font-serif text-4xl text-pine-900/35 dark:text-sand-100/40">₼</span>
+            <input
+              v-model="quickExpense.amount"
+              inputmode="decimal"
+              required
+              class="min-w-0 flex-1 bg-transparent font-serif text-5xl font-black text-pine-950 outline-none placeholder:text-pine-900/25 dark:text-sand-50 dark:placeholder:text-sand-100/25"
+              placeholder="0.00"
+            >
+          </span>
+        </label>
+        <UiButton type="submit" :loading="submitting" class="min-h-16 rounded-2xl px-8 text-base shadow-lg shadow-nar-600/20">
+          + Əlavə et
+        </UiButton>
+      </div>
+
+      <div class="mt-5 flex flex-wrap gap-2">
+        <button
+          v-for="category in categories"
+          :key="category.id"
+          type="button"
+          class="rounded-full border px-4 py-2 text-sm font-semibold transition"
+          :class="quickExpense.categoryId === category.id
+            ? 'border-pine-950 bg-pine-950 text-white shadow-md dark:border-sand-50 dark:bg-sand-50 dark:text-pine-950'
+            : 'border-sand-200 bg-sand-50 text-pine-900 hover:border-pine-300 dark:border-pine-700 dark:bg-pine-950/40 dark:text-sand-100'"
+          @click="quickExpense.categoryId = category.id"
         >
-          {{ card.value }}
-        </p>
-      </UiCard>
+          <span class="mr-2">{{ iconFor(category.name) }}</span>{{ category.name }}
+        </button>
+      </div>
+
+      <div class="mt-5 grid gap-3 sm:grid-cols-[1fr_10rem]">
+        <input
+          v-model="quickExpense.note"
+          maxlength="500"
+          class="min-h-[3.25rem] rounded-2xl border border-sand-200 bg-sand-50 px-4 text-base outline-none placeholder:text-pine-900/40 focus:border-pine-500 dark:border-pine-700 dark:bg-pine-950/40 dark:placeholder:text-sand-100/35"
+          placeholder="Qeyd (istəyə bağlı), məsələn: metro"
+        >
+        <input
+          v-model="quickExpense.transactionDate"
+          type="date"
+          required
+          class="min-h-[3.25rem] rounded-2xl border border-sand-200 bg-sand-50 px-4 text-base outline-none focus:border-pine-500 dark:border-pine-700 dark:bg-pine-950/40"
+        >
+      </div>
+      <p v-if="formMessage" class="mt-3 text-sm font-semibold" :class="formMessage.includes('edildi') ? 'text-pine-700 dark:text-pine-200' : 'text-nar-600 dark:text-red-300'">
+        {{ formMessage }}
+      </p>
+    </form>
+
+    <div class="grid grid-cols-2 rounded-2xl bg-sand-100 p-1 dark:bg-pine-900">
+      <button
+        type="button"
+        class="min-h-12 rounded-xl text-sm font-black transition"
+        :class="activeTab === 'expenses' ? 'bg-white text-pine-950 shadow-sm dark:bg-pine-800 dark:text-sand-50' : 'text-pine-900/55 dark:text-sand-100/55'"
+        @click="activeTab = 'expenses'"
+      >
+        Xərclər
+      </button>
+      <button
+        type="button"
+        class="min-h-12 rounded-xl text-sm font-black transition"
+        :class="activeTab === 'stats' ? 'bg-white text-pine-950 shadow-sm dark:bg-pine-800 dark:text-sand-50' : 'text-pine-900/55 dark:text-sand-100/55'"
+        @click="activeTab = 'stats'"
+      >
+        Statistika
+      </button>
     </div>
 
-    <div class="grid gap-5 xl:grid-cols-[1.3fr_0.7fr]">
+    <section v-if="pending" class="h-56 animate-pulse rounded-[1.7rem] bg-sand-100 dark:bg-pine-900" />
+
+    <section v-else-if="activeTab === 'expenses'" class="rounded-[1.7rem] border border-sand-200/80 bg-white/80 p-5 shadow-sm dark:border-pine-800 dark:bg-pine-900/70">
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <h2 class="font-black">Son xərclər</h2>
+        <NuxtLink to="/app/transactions" class="text-sm font-bold text-pine-700 dark:text-pine-300">Hamısına bax</NuxtLink>
+      </div>
+
+      <div v-if="recentExpenses.length === 0" class="grid min-h-48 place-items-center rounded-2xl border border-dashed border-sand-200 text-center text-sm text-pine-900/60 dark:border-pine-700 dark:text-sand-100/60">
+        Hələ əməliyyat əlavə edilməyib.
+      </div>
+
+      <ul v-else class="divide-y divide-sand-100 dark:divide-pine-800">
+        <li v-for="transaction in recentExpenses" :key="transaction.id" class="flex items-center justify-between gap-3 py-3">
+          <div class="flex min-w-0 items-center gap-3">
+            <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-sand-100 text-lg dark:bg-pine-950/60">
+              {{ iconFor(transaction.category.name) }}
+            </span>
+            <div class="min-w-0">
+              <p class="truncate font-bold">{{ transaction.category.name }}</p>
+              <p class="truncate text-sm text-pine-900/55 dark:text-sand-100/55">
+                {{ formatShortDate(transaction.transactionDate, user?.preference.timezone) }}
+                <span v-if="transaction.note"> · {{ transaction.note }}</span>
+              </p>
+            </div>
+          </div>
+          <span
+            class="shrink-0 text-sm font-black tabular-nums"
+            :class="transaction.type === 'EXPENSE' ? 'text-nar-600 dark:text-red-300' : 'text-pine-700 dark:text-pine-200'"
+          >
+            {{ transaction.type === 'EXPENSE' ? '-' : '+' }}{{ formatMoney(transaction.amount, transaction.currency) }}
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <section v-else class="grid gap-5">
       <UiCard>
         <div class="mb-4 flex items-center justify-between gap-3">
-          <h2 class="font-semibold">Xərc və gəlir trendi</h2>
+          <h2 class="font-black">Xərc və gəlir trendi</h2>
           <span class="text-sm text-pine-900/60 dark:text-sand-100/60">Bu ay</span>
         </div>
-        <LazyFinanceBarChart
-          :items="trendChartItems"
-          value-label="Gəlir"
-          secondary-label="Xərc"
-        />
+        <LazyFinanceBarChart :items="trendChartItems" value-label="Gəlir" secondary-label="Xərc" />
       </UiCard>
 
       <UiCard>
-        <h2 class="mb-4 font-semibold">Bu ayın xülasəsi</h2>
+        <h2 class="mb-4 font-black">Bu ayın xülasəsi</h2>
         <dl class="grid gap-3 text-sm">
           <div class="flex justify-between gap-3">
+            <dt>Gəlir</dt>
+            <dd class="font-black">{{ formatMoney(summary?.monthIncome ?? 0) }}</dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt>Balans</dt>
+            <dd class="font-black">{{ formatMoney(summary?.balance ?? 0) }}</dd>
+          </div>
+          <div class="flex justify-between gap-3">
             <dt>Keçən aya görə xərc dəyişikliyi</dt>
-            <dd class="font-semibold">{{ summary?.expenseChangePercent ?? '0' }}%</dd>
+            <dd class="font-black">{{ summary?.expenseChangePercent ?? '0' }}%</dd>
           </div>
           <div class="flex justify-between gap-3">
             <dt>Ən böyük xərc</dt>
-            <dd class="text-right font-semibold">
-              {{ summary?.largestExpense ? formatMoney(summary.largestExpense.amount) : '-' }}
-            </dd>
+            <dd class="font-black">{{ summary?.largestExpense ? formatMoney(summary.largestExpense.amount) : '-' }}</dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt>Ən böyük kateqoriya</dt>
+            <dd class="font-black">{{ topCategory }}</dd>
           </div>
           <div class="flex justify-between gap-3">
             <dt>Aylıq büdcədən qalan</dt>
-            <dd class="font-semibold">
-              {{ summary?.monthlyBudgetRemaining ? formatMoney(summary.monthlyBudgetRemaining) : '-' }}
-            </dd>
+            <dd class="font-black">{{ summary?.monthlyBudgetRemaining ? formatMoney(summary.monthlyBudgetRemaining) : '-' }}</dd>
           </div>
         </dl>
       </UiCard>
-    </div>
 
-    <div class="grid gap-5 xl:grid-cols-2">
       <UiCard>
-        <div class="mb-4 flex items-center justify-between gap-3">
-          <h2 class="font-semibold">Kateqoriyalara görə xərclər</h2>
-          <NuxtLink to="/app/reports" class="text-sm font-semibold text-pine-700 dark:text-pine-300">
-            Ətraflı
-          </NuxtLink>
-        </div>
+        <h2 class="mb-4 font-black">Kateqoriyalara görə xərclər</h2>
         <LazyFinanceBarChart :items="categoryChartItems" />
-        <p v-if="breakdown.length > 0" class="mt-4 text-sm text-pine-900/70 dark:text-sand-100/70">
-          Ən böyük xərc kateqoriyası: {{ breakdown[0]?.category?.name }}.
-        </p>
       </UiCard>
-
-      <UiCard>
-        <div class="mb-4 flex items-center justify-between gap-3">
-          <h2 class="font-semibold">Son əməliyyatlar</h2>
-          <NuxtLink to="/app/transactions" class="text-sm font-semibold text-pine-700 dark:text-pine-300">
-            Hamısına bax
-          </NuxtLink>
-        </div>
-
-        <div v-if="recent.length === 0" class="rounded-xl border border-dashed border-sand-200 p-4 text-sm dark:border-pine-800">
-          Hələ əməliyyat əlavə edilməyib.
-          <NuxtLink to="/app/transactions/new" class="font-semibold text-pine-700 dark:text-pine-300">
-            İlk əməliyyatını əlavə et
-          </NuxtLink>
-        </div>
-
-        <ul v-else class="divide-y divide-sand-100 dark:divide-pine-800">
-          <li v-for="transaction in recent" :key="transaction.id" class="flex items-center justify-between gap-3 py-3">
-            <div class="min-w-0">
-              <p class="truncate font-medium">
-                {{ transaction.type === 'EXPENSE' ? 'Xərc' : 'Gəlir' }} · {{ transaction.category.name }}
-              </p>
-              <p class="truncate text-sm text-pine-900/60 dark:text-sand-100/60">
-                {{ formatShortDate(transaction.transactionDate, user?.preference.timezone) }}
-                <span v-if="transaction.note">· {{ transaction.note }}</span>
-              </p>
-            </div>
-            <span
-              class="shrink-0 text-sm font-bold tabular-nums"
-              :class="transaction.type === 'EXPENSE' ? 'text-nar-600 dark:text-red-300' : 'text-pine-700 dark:text-pine-200'"
-            >
-              {{ transaction.type === 'EXPENSE' ? '-' : '+' }}{{ formatMoney(transaction.amount, transaction.currency) }}
-            </span>
-          </li>
-        </ul>
-      </UiCard>
-    </div>
+    </section>
   </div>
 </template>

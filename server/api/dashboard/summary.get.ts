@@ -13,6 +13,10 @@ export default defineEventHandler(async (event) => {
     const auth = requireAuth(event)
     const now = new Date()
     const thisMonth = getMonthRange(now.getUTCFullYear(), now.getUTCMonth() + 1)
+    const todayStart = new Date(now)
+    todayStart.setUTCHours(0, 0, 0, 0)
+    const todayEnd = new Date(now)
+    todayEnd.setUTCHours(23, 59, 59, 999)
     const lastMonthDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
     const lastMonth = getMonthRange(
       lastMonthDate.getUTCFullYear(),
@@ -26,6 +30,8 @@ export default defineEventHandler(async (event) => {
       lastMonthExpense,
       allIncome,
       allExpense,
+      todayExpense,
+      monthTransactionCount,
       largestExpense,
       monthlyBudget,
     ] = await prisma.$transaction([
@@ -61,6 +67,20 @@ export default defineEventHandler(async (event) => {
         where: { ...baseWhere, type: 'EXPENSE' },
         _sum: { amount: true },
       }),
+      prisma.transaction.aggregate({
+        where: {
+          ...baseWhere,
+          type: 'EXPENSE',
+          transactionDate: { gte: todayStart, lte: todayEnd },
+        },
+        _sum: { amount: true },
+      }),
+      prisma.transaction.count({
+        where: {
+          ...baseWhere,
+          transactionDate: { gte: thisMonth.start, lt: thisMonth.end },
+        },
+      }),
       prisma.transaction.findFirst({
         where: {
           ...baseWhere,
@@ -91,6 +111,8 @@ export default defineEventHandler(async (event) => {
       monthExpense: expense.toFixed(2),
       monthIncome: income.toFixed(2),
       balance: allBalance.toFixed(2),
+      todayExpense: sumToNumber(todayExpense._sum.amount).toFixed(2),
+      monthTransactionCount,
       expenseChangePercent:
         previousExpense > 0
           ? (((expense - previousExpense) / previousExpense) * 100).toFixed(1)

@@ -61,6 +61,11 @@ useHead({ title: 'PayTrack' })
 
 const { user } = useAuth()
 const today = new Date()
+const dayLabel = new Intl.DateTimeFormat('az-Latn-AZ', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: user.value?.preference.timezone ?? 'Asia/Baku',
+}).format(today)
 const monthLabel = new Intl.DateTimeFormat('az-Latn-AZ', {
   month: 'long',
   year: 'numeric',
@@ -78,6 +83,10 @@ const [summaryRes, recentRes, breakdownRes, trendRes, categoryRes] = await Promi
 const summary = computed(() => summaryRes.data.value?.data)
 const recent = computed(() => recentRes.data.value?.data ?? [])
 const recentExpenses = computed(() => recent.value.filter((transaction) => transaction.type === 'EXPENSE'))
+const todayExpenses = computed(() =>
+  recentExpenses.value.filter((transaction) => transaction.transactionDate.slice(0, 10) === quickExpense.transactionDate),
+)
+const visibleExpenses = computed(() => period.value === 'day' ? todayExpenses.value : recentExpenses.value)
 const breakdown = computed(() => breakdownRes.data.value?.data ?? [])
 const trend = computed(() => trendRes.data.value?.data ?? [])
 const categories = computed(() => categoryRes.data.value?.data ?? [])
@@ -181,26 +190,16 @@ async function submitQuickExpense() {
 </script>
 
 <template>
-  <div class="mx-auto grid max-w-[610px] gap-4 pb-5">
-    <header class="flex items-center gap-4">
-      <div class="grid size-11 place-items-center rounded-2xl bg-nar-500 text-lg font-black text-white shadow-lg shadow-nar-600/20">
-        ₼
-      </div>
-      <div>
-        <p class="font-serif text-3xl font-black leading-none text-pine-950 dark:text-sand-50">PayTrack</p>
-        <p class="mt-1 text-sm text-pine-900/60 dark:text-sand-100/60">gündəlik xərclər</p>
-      </div>
-    </header>
-
+  <div class="mx-auto grid w-full max-w-[390px] gap-4 overflow-hidden pb-5">
     <UiAlert v-if="hasError" variant="error">
       Məlumatlar yüklənmədi. Yenidən yoxlayın.
     </UiAlert>
-    <div v-else class="rounded-2xl border border-amber-300/70 bg-amber-50/70 px-4 py-3 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-100">
+    <div v-else class="rounded-2xl border border-amber-300/70 bg-amber-50/70 px-4 py-3 text-sm leading-5 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-100">
       Diqqət: bu mühitdə məlumat daimi yadda saxlanmaya bilər.
     </div>
 
     <section class="overflow-hidden rounded-[1.55rem] bg-[radial-gradient(circle_at_88%_28%,rgba(194,64,47,0.38),transparent_32%),linear-gradient(135deg,#29261f,#17150f)] p-5 text-sand-50 shadow-2xl shadow-pine-950/15">
-      <div class="mb-5 grid grid-cols-2 rounded-2xl border border-white/10 bg-white/8 p-1">
+      <div class="mb-5 grid grid-cols-2 rounded-2xl border border-white/10 bg-white/10 p-1">
         <button
           type="button"
           class="min-h-10 rounded-xl text-sm font-black transition"
@@ -219,22 +218,25 @@ async function submitQuickExpense() {
         </button>
       </div>
 
-      <div class="flex items-start justify-between gap-3">
+      <div class="grid gap-4">
         <div>
           <p class="text-xs font-bold uppercase tracking-[0.3em] text-sand-100/60">{{ heroTitle }}</p>
-          <p class="mt-5 font-serif text-5xl font-black leading-none tabular-nums sm:text-6xl">
+          <p class="mt-5 font-serif text-5xl font-black leading-none tabular-nums">
             {{ formatMoney(heroAmount ?? 0) }}
           </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div v-if="period === 'month'" class="flex items-center justify-between gap-2">
           <button class="grid size-10 place-items-center rounded-xl border border-white/15 bg-white/10 text-xl" type="button" aria-label="Əvvəlki ay">
             ‹
           </button>
-          <p class="min-w-24 text-center text-base font-black capitalize">{{ monthLabel }}</p>
+          <p class="min-w-0 flex-1 text-center text-base font-black capitalize">{{ monthLabel }}</p>
           <button class="grid size-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-xl text-white/40" type="button" aria-label="Növbəti ay">
             ›
           </button>
         </div>
+        <p v-else class="justify-self-start rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-sm font-black capitalize text-white/80">
+          {{ dayLabel }}
+        </p>
       </div>
 
       <div class="mt-6 grid grid-cols-3 gap-3 text-sm">
@@ -256,7 +258,7 @@ async function submitQuickExpense() {
     </section>
 
     <form class="rounded-[1.55rem] border border-sand-200/80 bg-white/90 p-5 shadow-xl shadow-pine-950/10 backdrop-blur dark:border-pine-800 dark:bg-pine-900/75" @submit.prevent="submitQuickExpense">
-      <div class="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+      <div class="grid gap-4">
         <label class="block">
           <span class="sr-only">Məbləğ</span>
           <span class="flex items-center gap-3 border-b border-sand-200 pb-3 dark:border-pine-700">
@@ -265,12 +267,12 @@ async function submitQuickExpense() {
               v-model="quickExpense.amount"
               inputmode="decimal"
               required
-              class="min-w-0 flex-1 bg-transparent font-serif text-4xl font-black text-pine-950 outline-none placeholder:text-pine-900/25 sm:text-5xl dark:text-sand-50 dark:placeholder:text-sand-100/25"
+              class="min-w-0 flex-1 bg-transparent font-serif text-4xl font-black text-pine-950 outline-none placeholder:text-pine-900/25 dark:text-sand-50 dark:placeholder:text-sand-100/25"
               placeholder="0.00"
             >
           </span>
         </label>
-        <UiButton type="submit" :loading="submitting" class="min-h-16 rounded-2xl px-8 text-base shadow-lg shadow-nar-600/20">
+        <UiButton type="submit" :loading="submitting" block class="min-h-14 rounded-2xl px-8 text-base shadow-lg shadow-nar-600/20">
           + Əlavə et
         </UiButton>
       </div>
@@ -290,7 +292,7 @@ async function submitQuickExpense() {
         </button>
       </div>
 
-      <div class="mt-5 grid gap-3 sm:grid-cols-[1fr_10rem]">
+      <div class="mt-5 grid gap-3">
         <input
           v-model="quickExpense.note"
           maxlength="500"
@@ -332,16 +334,16 @@ async function submitQuickExpense() {
 
     <section v-else-if="activeTab === 'expenses'" class="rounded-[1.7rem] border border-sand-200/80 bg-white/80 p-5 shadow-sm dark:border-pine-800 dark:bg-pine-900/70">
       <div class="mb-4 flex items-center justify-between gap-3">
-        <h2 class="font-black">Son xərclər</h2>
+        <h2 class="font-black">{{ period === 'day' ? 'Bugünkü xərclər' : 'Son xərclər' }}</h2>
         <NuxtLink to="/app/transactions" class="text-sm font-bold text-pine-700 dark:text-pine-300">Hamısına bax</NuxtLink>
       </div>
 
-      <div v-if="recentExpenses.length === 0" class="grid min-h-48 place-items-center rounded-2xl border border-dashed border-sand-200 text-center text-sm text-pine-900/60 dark:border-pine-700 dark:text-sand-100/60">
+      <div v-if="visibleExpenses.length === 0" class="grid min-h-48 place-items-center rounded-2xl border border-dashed border-sand-200 text-center text-sm text-pine-900/60 dark:border-pine-700 dark:text-sand-100/60">
         Hələ əməliyyat əlavə edilməyib.
       </div>
 
       <ul v-else class="divide-y divide-sand-100 dark:divide-pine-800">
-        <li v-for="transaction in recentExpenses" :key="transaction.id" class="flex items-center justify-between gap-3 py-3">
+        <li v-for="transaction in visibleExpenses" :key="transaction.id" class="flex items-center justify-between gap-3 py-3">
           <div class="flex min-w-0 items-center gap-3">
             <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-sand-100 text-lg dark:bg-pine-950/60">
               {{ iconFor(transaction.category.name) }}

@@ -33,12 +33,16 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+  text-size-adjust: 100%;
 }
 
 body {
   @apply bg-sand-50 text-pine-950 antialiased dark:bg-pine-950 dark:text-sand-50;
   font-family: var(--font-sans);
   min-height: 100dvh;
+  overflow-x: hidden;
 }
 
 /* Müasir mobil brauzerlər üçün safe-area dəstəyi */

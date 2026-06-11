@@ -31,6 +31,7 @@ export default defineEventHandler(async (event) => {
       allIncome,
       allExpense,
       todayExpense,
+      todayTransactionCount,
       monthTransactionCount,
       largestExpense,
       monthlyBudget,
@@ -78,6 +79,12 @@ export default defineEventHandler(async (event) => {
       prisma.transaction.count({
         where: {
           ...baseWhere,
+          transactionDate: { gte: todayStart, lte: todayEnd },
+        },
+      }),
+      prisma.transaction.count({
+        where: {
+          ...baseWhere,
           transactionDate: { gte: thisMonth.start, lt: thisMonth.end },
         },
       }),
@@ -112,6 +119,7 @@ export default defineEventHandler(async (event) => {
       monthIncome: income.toFixed(2),
       balance: allBalance.toFixed(2),
       todayExpense: sumToNumber(todayExpense._sum.amount).toFixed(2),
+      todayTransactionCount,
       monthTransactionCount,
       expenseChangePercent:
         previousExpense > 0

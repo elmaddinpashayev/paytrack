@@ -7,6 +7,7 @@ interface Summary {
   monthIncome: string
   balance: string
   todayExpense: string
+  todayTransactionCount: number
   monthTransactionCount: number
   expenseChangePercent: string | null
   dailyAverageExpense: string
@@ -56,7 +57,7 @@ interface TrendRow {
 }
 
 definePageMeta({ layout: 'app', middleware: 'auth' })
-useHead({ title: 'Cüzdan' })
+useHead({ title: 'PayTrack' })
 
 const { user } = useAuth()
 const today = new Date()
@@ -95,6 +96,7 @@ const quickExpense = reactive({
 })
 const submitting = ref(false)
 const formMessage = ref('')
+const period = ref<'day' | 'month'>('day')
 const activeTab = ref<'expenses' | 'stats'>('expenses')
 
 watch(categories, (items) => {
@@ -117,6 +119,13 @@ const trendChartItems = computed(() =>
 )
 
 const topCategory = computed(() => breakdown.value[0]?.category?.name ?? '-')
+const heroAmount = computed(() =>
+  period.value === 'day' ? summary.value?.todayExpense : summary.value?.monthExpense,
+)
+const heroTitle = computed(() => period.value === 'day' ? 'Bu günün xərci' : 'Bu ayın xərci')
+const heroCount = computed(() =>
+  period.value === 'day' ? summary.value?.todayTransactionCount : summary.value?.monthTransactionCount,
+)
 
 function iconFor(name: string) {
   const normalized = name.toLowerCase()
@@ -172,14 +181,14 @@ async function submitQuickExpense() {
 </script>
 
 <template>
-  <div class="mx-auto grid max-w-3xl gap-5 pb-6">
+  <div class="mx-auto grid max-w-[610px] gap-4 pb-5">
     <header class="flex items-center gap-4">
-      <div class="grid size-12 place-items-center rounded-2xl bg-nar-500 text-xl font-black text-white shadow-lg shadow-nar-600/20">
+      <div class="grid size-11 place-items-center rounded-2xl bg-nar-500 text-lg font-black text-white shadow-lg shadow-nar-600/20">
         ₼
       </div>
       <div>
-        <p class="font-serif text-3xl font-black leading-none text-pine-950 dark:text-sand-50">Cüzdan</p>
-        <p class="mt-1 text-sm text-pine-900/60 dark:text-sand-100/60">gündəlik xərc dəftəri</p>
+        <p class="font-serif text-3xl font-black leading-none text-pine-950 dark:text-sand-50">PayTrack</p>
+        <p class="mt-1 text-sm text-pine-900/60 dark:text-sand-100/60">gündəlik xərclər</p>
       </div>
     </header>
 
@@ -190,33 +199,54 @@ async function submitQuickExpense() {
       Diqqət: bu mühitdə məlumat daimi yadda saxlanmaya bilər.
     </div>
 
-    <section class="overflow-hidden rounded-[1.7rem] bg-[radial-gradient(circle_at_88%_28%,rgba(194,64,47,0.38),transparent_32%),linear-gradient(135deg,#29261f,#17150f)] p-6 text-sand-50 shadow-2xl shadow-pine-950/15">
-      <div class="flex items-start justify-between gap-4">
+    <section class="overflow-hidden rounded-[1.55rem] bg-[radial-gradient(circle_at_88%_28%,rgba(194,64,47,0.38),transparent_32%),linear-gradient(135deg,#29261f,#17150f)] p-5 text-sand-50 shadow-2xl shadow-pine-950/15">
+      <div class="mb-5 grid grid-cols-2 rounded-2xl border border-white/10 bg-white/8 p-1">
+        <button
+          type="button"
+          class="min-h-10 rounded-xl text-sm font-black transition"
+          :class="period === 'day' ? 'bg-white text-pine-950 shadow-sm' : 'text-white/60'"
+          @click="period = 'day'"
+        >
+          Gün
+        </button>
+        <button
+          type="button"
+          class="min-h-10 rounded-xl text-sm font-black transition"
+          :class="period === 'month' ? 'bg-white text-pine-950 shadow-sm' : 'text-white/60'"
+          @click="period = 'month'"
+        >
+          Ay
+        </button>
+      </div>
+
+      <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-xs font-bold uppercase tracking-[0.35em] text-sand-100/60">Bu ayın xərci</p>
-          <p class="mt-6 font-serif text-6xl font-black leading-none tabular-nums sm:text-7xl">
-            {{ formatMoney(summary?.monthExpense ?? 0) }}
+          <p class="text-xs font-bold uppercase tracking-[0.3em] text-sand-100/60">{{ heroTitle }}</p>
+          <p class="mt-5 font-serif text-5xl font-black leading-none tabular-nums sm:text-6xl">
+            {{ formatMoney(heroAmount ?? 0) }}
           </p>
         </div>
-        <div class="flex items-center gap-3">
-          <button class="grid size-11 place-items-center rounded-xl border border-white/15 bg-white/10 text-xl" type="button" aria-label="Əvvəlki ay">
+        <div class="flex items-center gap-2">
+          <button class="grid size-10 place-items-center rounded-xl border border-white/15 bg-white/10 text-xl" type="button" aria-label="Əvvəlki ay">
             ‹
           </button>
-          <p class="min-w-28 text-center text-lg font-black capitalize">{{ monthLabel }}</p>
-          <button class="grid size-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-xl text-white/40" type="button" aria-label="Növbəti ay">
+          <p class="min-w-24 text-center text-base font-black capitalize">{{ monthLabel }}</p>
+          <button class="grid size-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-xl text-white/40" type="button" aria-label="Növbəti ay">
             ›
           </button>
         </div>
       </div>
 
-      <div class="mt-7 grid grid-cols-3 gap-4 text-sm">
+      <div class="mt-6 grid grid-cols-3 gap-3 text-sm">
         <div>
-          <p class="text-sand-100/60">Bu gün</p>
-          <p class="mt-1 font-black tabular-nums">{{ formatMoney(summary?.todayExpense ?? 0) }}</p>
+          <p class="text-sand-100/60">{{ period === 'day' ? 'Bu ay' : 'Bu gün' }}</p>
+          <p class="mt-1 font-black tabular-nums">
+            {{ formatMoney(period === 'day' ? summary?.monthExpense ?? 0 : summary?.todayExpense ?? 0) }}
+          </p>
         </div>
         <div>
           <p class="text-sand-100/60">Əməliyyat</p>
-          <p class="mt-1 font-black tabular-nums">{{ summary?.monthTransactionCount ?? 0 }}</p>
+          <p class="mt-1 font-black tabular-nums">{{ heroCount ?? 0 }}</p>
         </div>
         <div>
           <p class="text-sand-100/60">Günlük orta</p>
@@ -225,7 +255,7 @@ async function submitQuickExpense() {
       </div>
     </section>
 
-    <form class="rounded-[1.7rem] border border-sand-200/80 bg-white/90 p-5 shadow-xl shadow-pine-950/10 backdrop-blur dark:border-pine-800 dark:bg-pine-900/75" @submit.prevent="submitQuickExpense">
+    <form class="rounded-[1.55rem] border border-sand-200/80 bg-white/90 p-5 shadow-xl shadow-pine-950/10 backdrop-blur dark:border-pine-800 dark:bg-pine-900/75" @submit.prevent="submitQuickExpense">
       <div class="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
         <label class="block">
           <span class="sr-only">Məbləğ</span>
@@ -235,7 +265,7 @@ async function submitQuickExpense() {
               v-model="quickExpense.amount"
               inputmode="decimal"
               required
-              class="min-w-0 flex-1 bg-transparent font-serif text-5xl font-black text-pine-950 outline-none placeholder:text-pine-900/25 dark:text-sand-50 dark:placeholder:text-sand-100/25"
+              class="min-w-0 flex-1 bg-transparent font-serif text-4xl font-black text-pine-950 outline-none placeholder:text-pine-900/25 sm:text-5xl dark:text-sand-50 dark:placeholder:text-sand-100/25"
               placeholder="0.00"
             >
           </span>
